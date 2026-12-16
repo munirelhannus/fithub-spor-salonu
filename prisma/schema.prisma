@@ -1,0 +1,75 @@
+﻿generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Paket {
+  id       Int     @id @default(autoincrement())
+  ad       String
+  sure_gun Int
+  fiyat    Decimal @db.Decimal(10, 2)
+  aciklama String?
+  uyeler   Uye[]
+  @@map("paket")
+}
+model Uye {
+  id             Int           @id @default(autoincrement())
+  ad_soyad       String
+  email          String        @unique
+  sifre_hash     String
+  rol            String        @default("uye")
+  paket_id       Int?
+  uyelik_bitis   DateTime?     @db.Date
+  paket          Paket?        @relation(fields: [paket_id], references: [id])
+  egitmen        Egitmen?
+  rezervasyonlar Rezervasyon[]
+  bildirimler    Bildirim[]
+  @@index([paket_id])
+  @@map("uye")
+}
+model Egitmen {
+  id           Int     @id @default(autoincrement())
+  kullanici_id Int     @unique
+  ad_soyad     String?
+  uzmanlik     String?
+  kullanici    Uye     @relation(fields: [kullanici_id], references: [id])
+  dersler      Ders[]
+  @@map("egitmen")
+}
+model Ders {
+  id               Int           @id @default(autoincrement())
+  egitmen_id       Int
+  baslik           String
+  kategori         String
+  baslangic_zamani DateTime
+  bitis_zamani     DateTime
+  kontenjan        Int
+  egitmen          Egitmen       @relation(fields: [egitmen_id], references: [id])
+  rezervasyonlar   Rezervasyon[]
+  @@index([egitmen_id, baslangic_zamani, bitis_zamani])
+  @@map("ders")
+}
+model Rezervasyon {
+  id          Int      @id @default(autoincrement())
+  uye_id      Int
+  ders_id     Int
+  ders_tarihi DateTime @db.Date
+  durum       String   @default("aktif")
+  uye         Uye      @relation(fields: [uye_id], references: [id])
+  ders        Ders     @relation(fields: [ders_id], references: [id])
+  @@index([uye_id])
+  @@index([ders_id, durum])
+  @@map("rezervasyon")
+}
+model Bildirim {
+  id        Int      @id @default(autoincrement())
+  uye_id    Int
+  mesaj     String
+  okundu    Boolean  @default(false)
+  olusturma DateTime @default(now())
+  uye       Uye      @relation(fields: [uye_id], references: [id])
+  @@index([uye_id])
+  @@map("bildirim")
+}
